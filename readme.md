@@ -1,3 +1,11 @@
+# M5Stack CoreMatrix · WLED Audio Sync
+
+[**Install via USB with ESP Launchpad**](https://espressif.github.io/esp-launchpad/?flashConfigURL=https://raw.githubusercontent.com/wardmatter/WLED/corematrix/tools/corematrix/launchpad.toml) · [Setup and Music Assistant](tools/corematrix/README.md) · [OTA firmware](tools/corematrix/firmware/CoreMatrix.ota.bin) · [Builds](https://github.com/wardmatter/WLED/actions/workflows/corematrix.yml)
+
+Unofficial firmware for the M5Stack CoreMatrix C158 (ESP32-C61HR8). USB installation replaces firmware and settings. Back up your device first. The installer uses the hardware-tested build. Each push to this branch also generates separate CI images.
+
+---
+
 <p align="center">
   <a href="https://kno.wled.ge"><img src="https://s.wled.me/logo.svg" alt="WLED"></a><br>
   <a href="https://github.com/wled-dev/WLED/releases"><img src="https://img.shields.io/github/release/wled-dev/WLED.svg?style=flat-square"></a>
