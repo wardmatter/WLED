@@ -7827,11 +7827,21 @@ void mode_2DGEQ(void) { // By Will Tatam. Code reduction by Ewoud Wijma.
           band = map(band, 0, NUM_BANDS - 1, startBin, startBin + NUM_BANDS - 1);
     }
     band = constrain(band, 0, 15);
-    unsigned colorIndex = band * 17;
     unsigned barHeight  = map(fftResult[band], 0, 255, 0, rows); // do not subtract -1 from rows here
     if (barHeight > rows) barHeight = rows;                      // map() can overshoot
     if (barHeight > previousBarHeight[x]) previousBarHeight[x] = barHeight; //drive the peak up
 
+    #ifdef WLED_COREMATRIX
+    // Encode the active bar as full white so palette intensity cannot punch
+    // holes in the one-bit display. Fading trails still use normal dithering.
+    for (unsigned y = 0; y < barHeight; ++y) {
+      SEGMENT.setPixelColorXY(x, rows - 1 - int(y), uint32_t(0x00FFFFFF));
+    }
+    if (SEGMENT.intensity < 255 && previousBarHeight[x] > barHeight && previousBarHeight[x] < rows) {
+      SEGMENT.setPixelColorXY(x, rows - previousBarHeight[x], uint32_t(0x00FFFFFF));
+    }
+    #else
+    unsigned colorIndex = band * 17;
     uint32_t ledColor = BLACK;
     for (int y=0; y < barHeight; y++) {
       if (SEGMENT.check1) //color_vertical / color bars toggle
@@ -7844,6 +7854,7 @@ void mode_2DGEQ(void) { // By Will Tatam. Code reduction by Ewoud Wijma.
       //ledColor = SEGMENT.color_from_palette(colorIndex, false, PALETTE_SOLID_WRAP, 0); // uncomment to avoid black peak pixel
       SEGMENT.setPixelColorXY(x, rows - previousBarHeight[x], (SEGCOLOR(2) != BLACK) ? SEGCOLOR(2) : ledColor);
 
+    #endif
     if (rippleTime && previousBarHeight[x]>0) previousBarHeight[x]--;    //delay/ripple effect
   }
 } // mode_2DGEQ()
