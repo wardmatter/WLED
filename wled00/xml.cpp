@@ -387,6 +387,9 @@ void getSettingsJS(byte subPage, Print& settingsScript)
       char la[4] = "LA"; la[2] = offset+s; la[3] = 0; //LED current
       char ma[4] = "MA"; ma[2] = offset+s; ma[3] = 0; //max per-port PSU current
       char hs[4] = "HS"; hs[2] = offset+s; hs[3] = 0; //hostname (for network types, custom text for others)
+      #ifdef WLED_COREMATRIX
+      settingsScript.print("d.ledTypes.push({i:72,t:'V',cm:'123',c:1,n:'CoreMatrix 16x16'});");
+      #endif
       settingsScript.print("addLEDs(1);");
       uint8_t pins[OUTPUT_MAX_PINS] = { 255,255,255,255,255 };
       int nPins = min(size_t(OUTPUT_MAX_PINS), bus->getPins(pins)); // do not read more pins than BusConfig allows

@@ -35,6 +35,7 @@ constexpr bool busTypeMustRefresh(uint8_t type) { return type == TYPE_TM1814 || 
 constexpr int  busTypeNumPWMPins(uint8_t type)  { return max(1, min(OUTPUT_MAX_PINS, (type - 40))); } // never report more pins than BusConfig can handle
 
 constexpr size_t busTypeGetNumberOfPins(uint8_t type) {
+  if (type == TYPE_COREMATRIX) return 0;
   // credit @PaoloTK; for HUB75 the 5 slots store config params (panelW, panelH, chain, rows, cols), not GPIO pins
   return busTypeIsVirtual(type) ? 4 : busTypeIsPWM(type) ? busTypeNumPWMPins(type) : busTypeIsHub75(type) ? 5 : busTypeIs2Pin(type) + 1;
 }

@@ -411,6 +411,7 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
 #define TYPE_HUB75MATRIX_HS      65
 #define TYPE_HUB75MATRIX_QS      66
 #define TYPE_HUB75MATRIX_MAX     71
+#define TYPE_COREMATRIX          72
 
 //Network types (master broadcast) (80-95)
 #define TYPE_VIRTUAL_MIN         80

@@ -1,7 +1,11 @@
 
 #include "wled.h"
 
-#ifdef ARDUINO_ARCH_ESP32
+// ESP32-C61 has no I2S. Use the existing network-only Audio Sync path.
+#if defined(ARDUINO_ARCH_ESP32) && !defined(CONFIG_IDF_TARGET_ESP32C61)
+#define AR_LOCAL_AUDIO
+#endif
+#ifdef AR_LOCAL_AUDIO
 #include <driver/i2s_std.h>   // new I2S driver - IDF v5.x and v6.x (legacy driver removed in IDF v6.0)
 #endif
 
@@ -71,13 +75,17 @@
 #define MAX_PALETTES 3
 
 static volatile bool disableSoundProcessing = false;      // if true, sound processing (FFT, filters, AGC) will be suspended. "volatile" as its shared between tasks.
+#ifdef WLED_COREMATRIX
+static uint8_t audioSyncEnabled = 2;
+#else
 static uint8_t audioSyncEnabled = 0;          // bit field: bit 0 - send, bit 1 - receive (config value)
+#endif
 static bool udpSyncConnected = false;         // UDP connection status -> true if connected to multicast group
 
 #define NUM_GEQ_CHANNELS 16                                           // number of frequency channels. Don't change !!
 
 // audioreactive variables
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     #ifndef SR_AGC // Automatic gain control mode
     #define SR_AGC 0 // default mode = off
     #endif
@@ -108,14 +116,14 @@ static uint16_t attackTime =  80;             // int: attack time in millisecond
 static uint16_t decayTime = 1400;             // int: decay time in milliseconds.  Default 1.40sec
 
 // peak detection
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
 static void detectSamplePeak(void);  // peak detection function (needs scaled FFT results in vReal[]) - no used for 8266 receive-only mode
 #endif
 static void autoResetPeak(void);     // peak auto-reset function
 static uint8_t maxVol = 31;          // (was 10) Reasonable value for constant volume for 'peak detector', as it won't always trigger  (deprecated)
 static uint8_t binNum = 8;           // Used to select the bin for FFT based beat detection  (deprecated)
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
 #if !defined(UM_AUDIOREACTIVE_USE_ESPDSP_FFT) && (defined(CONFIG_IDF_TARGET_ESP32S3) || defined(CONFIG_IDF_TARGET_ESP32))
 #define UM_AUDIOREACTIVE_USE_ARDUINO_FFT // use ArduinoFFT library for FFT instead of ESP-IDF DSP library by default on ESP32 and S3
 #endif
@@ -745,7 +753,7 @@ static void autoResetPeak(void) {
 class AudioReactive : public Usermod {
 
   private:
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
 
     static constexpr uint8_t SR_DMTYPE_NETWORK_ONLY = 254;
 
@@ -796,6 +804,9 @@ class AudioReactive : public Usermod {
       float  FFT_MajorPeak;   //  04 Bytes  offset 40
     };
 
+    static_assert(sizeof(audioSyncPacket) == 44, "Audio Sync v2 packet size");
+    static_assert(offsetof(audioSyncPacket, fftResult) == 18, "Audio Sync v2 spectrum offset");
+
     // old "V1" audiosync struct - 83 Bytes payload, 88 bytes total (with padding added by compiler) - for backwards compatibility
     struct audioSyncPacket_v1 {
       char header[6];         //  06 Bytes
@@ -830,7 +841,7 @@ class AudioReactive : public Usermod {
 
     bool updateIsRunning = false; // true during OTA.
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     // used for AGC
     int      last_soundAgc = -1;   // used to detect AGC mode change (for resetting AGC internal error buffers)
     double   control_integrated = 0.0;   // persistent across calls to agcAvg(); "integrator control" = accumulated error
@@ -897,7 +908,7 @@ class AudioReactive : public Usermod {
       //PLOT_PRINT("sampleAgc:");   PLOT_PRINT(sampleAgc);   PLOT_PRINT("\t");
       //PLOT_PRINT("sampleAvg:");   PLOT_PRINT(sampleAvg);   PLOT_PRINT("\t");
       //PLOT_PRINT("sampleReal:");  PLOT_PRINT(sampleReal);  PLOT_PRINT("\t");
-    #ifdef ARDUINO_ARCH_ESP32
+    #ifdef AR_LOCAL_AUDIO
       //PLOT_PRINT("micIn:");       PLOT_PRINT(micIn);       PLOT_PRINT("\t");
       //PLOT_PRINT("sample:");      PLOT_PRINT(sample);      PLOT_PRINT("\t");
       //PLOT_PRINT("sampleMax:");   PLOT_PRINT(sampleMax);   PLOT_PRINT("\t");
@@ -959,7 +970,7 @@ class AudioReactive : public Usermod {
     } // logAudio()
 
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     //////////////////////
     // Audio Processing //
     //////////////////////
@@ -1072,7 +1083,7 @@ class AudioReactive : public Usermod {
         micIn = perlin8(millis(), millis());          // Simulated analog read
         micDataReal = micIn;
       #else
-        #ifdef ARDUINO_ARCH_ESP32
+        #ifdef AR_LOCAL_AUDIO
         micIn = int(micDataReal);      // micDataSm = ((micData * 3) + micData)/4;
         #else
         // this is the minimal code for reading analog mic input on 8266.
@@ -1185,7 +1196,7 @@ class AudioReactive : public Usermod {
       connected(); // try to start UDP
     }
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     void transmitAudioData()
     {
       if (!udpSyncConnected) return;
@@ -1232,7 +1243,7 @@ class AudioReactive : public Usermod {
       // update samples for effects
       volumeSmth   = fmaxf(receivedPacket.sampleSmth, 0.0f);
       volumeRaw    = fmaxf(receivedPacket.sampleRaw, 0.0f);
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       // update internal samples
       sampleRaw    = volumeRaw;
       sampleAvg    = volumeSmth;
@@ -1260,7 +1271,7 @@ class AudioReactive : public Usermod {
       // update samples for effects
       volumeSmth   = fmaxf(receivedPacket->sampleAgc, 0.0f);
       volumeRaw    = volumeSmth;   // V1 format does not have "raw" AGC sample
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       // update internal samples
       sampleRaw    = fmaxf(receivedPacket->sampleRaw, 0.0f);
       sampleAvg    = fmaxf(receivedPacket->sampleAvg, 0.0f);;
@@ -1358,7 +1369,7 @@ class AudioReactive : public Usermod {
       }
 
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
 
       delay(100);         // Give that poor microphone some time to setup.
       useBandPassFilter = false; // filter cuts lowest and highest frequency bands from FFT result (use on very noisy mic inputs)
@@ -1451,7 +1462,7 @@ class AudioReactive : public Usermod {
       if (enabled) onUpdateBegin(false);                 // create FFT task, and initialize network
 
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       if (audioSource && FFT_Task == nullptr) enabled = false;          // FFT task creation failed
       if((!audioSource) || (!audioSource->isInitialized())) {  // audio source failed to initialize. Still stay "enabled", as there might be input arriving via UDP Sound Sync 
 #ifdef WLED_DEBUG
@@ -1521,7 +1532,7 @@ class AudioReactive : public Usermod {
       // suspend local sound processing when "real time mode" is active (E131, UDP, ADALIGHT, ARTNET, DDP, DMX)
       //  exception: sound input is still needed when useMainSegmentOnly - other segments are still running with local input.
       if (realtimeMode && !realtimeOverride && !useMainSegmentOnly) {
-        #if defined(ARDUINO_ARCH_ESP32) && defined(WLED_DEBUG)
+        #if defined(AR_LOCAL_AUDIO) && defined(WLED_DEBUG)
         if ((disableSoundProcessing == false) && (audioSyncEnabled == 0)) {  // we just switched to "disabled"
           DEBUG_PRINTLN("[AR userLoop]  realtime mode active - audio processing suspended.");
           DEBUG_PRINTF_P("               RealtimeMode = %d; RealtimeOverride = %d\n", int(realtimeMode), int(realtimeOverride));
@@ -1529,7 +1540,7 @@ class AudioReactive : public Usermod {
         #endif
         disableSoundProcessing = true;
       } else {
-        #if defined(ARDUINO_ARCH_ESP32) && defined(WLED_DEBUG)
+        #if defined(AR_LOCAL_AUDIO) && defined(WLED_DEBUG)
         if ((disableSoundProcessing == true) && (audioSyncEnabled == 0) && audioSource && audioSource->isInitialized()) {    // we just switched to "enabled"
           DEBUG_PRINTLN("[AR userLoop]  realtime mode ended - audio processing resumed.");
           DEBUG_PRINTF_P("               RealtimeMode = %d; RealtimeOverride = %d\n", int(realtimeMode), int(realtimeOverride));
@@ -1541,7 +1552,7 @@ class AudioReactive : public Usermod {
 
       if (audioSyncEnabled & 0x02) disableSoundProcessing = true;   // make sure everything is disabled IF in audio Receive mode
       if (audioSyncEnabled & 0x01) disableSoundProcessing = false;  // keep running audio IF we're in audio Transmit mode
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       if (!audioSource || !audioSource->isInitialized()) disableSoundProcessing = true;  // no audio source
 
 
@@ -1615,7 +1626,7 @@ class AudioReactive : public Usermod {
       #endif
 
       // Info Page: keep max sample from last 5 seconds
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       if ((millis() -  sampleMaxTimer) > CYCLE_SAMPLEMAX) {
         sampleMaxTimer = millis();
         maxSample5sec = (0.15f * maxSample5sec) + 0.85f *((soundAgc) ? sampleAgc : sampleAvg); // reset, and start with some smoothing
@@ -1634,7 +1645,7 @@ class AudioReactive : public Usermod {
       }
 #endif
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       //UDP Microphone Sync  - transmit mode
       if ((audioSyncEnabled & 0x01) && (millis() - lastTime > 20)) {
         // Only run the transmit code IF we're in Transmit mode
@@ -1654,7 +1665,7 @@ class AudioReactive : public Usermod {
       return true;
     }
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     void onUpdateBegin(bool init) override
     {
 #ifdef WLED_DEBUG
@@ -1728,7 +1739,7 @@ class AudioReactive : public Usermod {
     }
 #endif
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     /**
      * handleButton() can be used to override default button behaviour. Returning true
      * will prevent button working in a default way.
@@ -1758,7 +1769,7 @@ class AudioReactive : public Usermod {
      */
     void addToJsonInfo(JsonObject& root) override
     {
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       char myStringBuffer[16]; // buffer for snprintf() - not used yet on 8266
 #endif
       JsonObject user = root["u"];
@@ -1778,7 +1789,7 @@ class AudioReactive : public Usermod {
       infoArr.add(uiDomString);
 
       if (enabled) {
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
         // Input Level Slider
         if (disableSoundProcessing == false) {                                 // only show slider when audio processing is running
           if (soundAgc > 0) {
@@ -1811,7 +1822,7 @@ class AudioReactive : public Usermod {
           } else {
             infoArr.add(" - no connection");
           }
-#ifndef ARDUINO_ARCH_ESP32  // substitute for 8266
+#ifndef AR_LOCAL_AUDIO  // substitute for 8266
         } else {
           infoArr.add("sound sync Off");
         }
@@ -1880,7 +1891,7 @@ class AudioReactive : public Usermod {
         }
 
         #if defined(WLED_DEBUG) || defined(SR_DEBUG)
-        #ifdef ARDUINO_ARCH_ESP32
+        #ifdef AR_LOCAL_AUDIO
         infoArr = user.createNestedArray("Sampling time");
         infoArr.add(float(sampleTime)/100.0f);
         infoArr.add(" ms");
@@ -1936,7 +1947,7 @@ class AudioReactive : public Usermod {
             if (!prevEnabled && enabled) createAudioPalettes();
           }
         }
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
         if (usermod[_inputLvl].is<int>()) {
           inputLevel = min(255,max(0,usermod[_inputLvl].as<int>()));
         }
@@ -1992,7 +2003,7 @@ class AudioReactive : public Usermod {
       top[_enabled] = enabled;
       top[_addPalettes] = addPalettes;
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     #if defined(AR_ANALOG_MIC_SUPPORTED)  // analog mic: ADC continuous driver on IDF v5/v6
       JsonObject amic = top.createNestedObject(_analogmic);
       amic["pin"] = audioPin;
@@ -2047,7 +2058,7 @@ class AudioReactive : public Usermod {
       bool configComplete = !top.isNull();
       bool oldEnabled = enabled;
       bool oldAddPalettes = addPalettes;
-    #ifdef ARDUINO_ARCH_ESP32
+    #ifdef AR_LOCAL_AUDIO
       auto oldDMType = dmType;
       auto oldI2SsdPin = i2ssdPin;
       auto oldI2swsPin = i2swsPin;
@@ -2058,7 +2069,7 @@ class AudioReactive : public Usermod {
       configComplete &= getJsonValue(top[_enabled], enabled);
       configComplete &= getJsonValue(top[_addPalettes], addPalettes);
 
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
     #if defined(AR_ANALOG_MIC_SUPPORTED)  // analog mic: ADC continuous driver on IDF v5/v6
       configComplete &= getJsonValue(top[_analogmic]["pin"], audioPin);
     #else
@@ -2091,11 +2102,14 @@ class AudioReactive : public Usermod {
       configComplete &= getJsonValue(top["sync"]["port"], audioSyncPort);
       configComplete &= getJsonValue(top["sync"]["mode"], audioSyncEnabled);
 
+      #ifndef AR_LOCAL_AUDIO
+      audioSyncEnabled &= 2; // only Off and Receive are valid without an audio source
+      #endif
       if (initDone) {
         // add/remove custom/audioreactive palettes
         if ((oldAddPalettes && !addPalettes) || (oldAddPalettes && !enabled)) removeAudioPalettes();
         if ((addPalettes && !oldAddPalettes && enabled) || (addPalettes && !oldEnabled && enabled)) createAudioPalettes();
-	    #ifdef ARDUINO_ARCH_ESP32
+	    #ifdef AR_LOCAL_AUDIO
         // notify user when a reboot is necessary
           if ((audioSource != nullptr) && (oldDMType != dmType)) errorFlag = ERR_REBOOT_NEEDED;  // changing mic type requires reboot
           if (   (audioSource != nullptr) && (enabled==true)
@@ -2112,7 +2126,7 @@ class AudioReactive : public Usermod {
     void appendConfigData(Print& uiScript) override
     {
       uiScript.print("ux='AudioReactive';");         // ux = shortcut for Audioreactive - fingers crossed that "ux" isn't already used as JS var, html post parameter or css style
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       uiScript.print("uxp=ux+':digitalmic:pin[]';"); // uxp = shortcut for AudioReactive:digitalmic:pin[]
       uiScript.print("dd=addDropdown(ux,'digitalmic:type');");
     #if defined(AR_ANALOG_MIC_SUPPORTED)  // analog mic: ADC continuous driver on IDF v5/v6
@@ -2152,11 +2166,11 @@ class AudioReactive : public Usermod {
 
       uiScript.print("dd=addDropdown(ux,'sync:mode');");
       uiScript.print("addOption(dd,'Off',0);");
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       uiScript.print("addOption(dd,'Send',1);");
 #endif
       uiScript.print("addOption(dd,'Receive',2);");
-#ifdef ARDUINO_ARCH_ESP32
+#ifdef AR_LOCAL_AUDIO
       uiScript.print("addInfo(ux+':digitalmic:type',1,'<i>requires reboot!</i>');");  // 0 is field type, 1 is actual field
       uiScript.print("addInfo(uxp,0,'<i>sd/data/dout</i>','I2S SD');");
       uiScript.print("addInfo(uxp,1,'<i>ws/clk/lrck</i>','I2S WS');");

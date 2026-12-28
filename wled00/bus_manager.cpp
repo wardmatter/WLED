@@ -17,6 +17,9 @@
 #include "bus_manager.h"
 #include "bus_wrapper.h"
 #include "wled.h"
+#ifdef WLED_COREMATRIX
+#include "bus_corematrix.h"
+#endif
 
 // functions to get/set bits in an array - based on functions created by Brandon for GOL
 //  toDo : make this a class that's completely defined in a header file
@@ -1456,6 +1459,10 @@ int BusManager::add(const BusConfig &bc, bool placeholder) {
   if (digital > WLED_MAX_DIGITAL_CHANNELS || analog > WLED_MAX_ANALOG_CHANNELS) placeholder = true;
   if (placeholder) {
     busses.push_back(make_unique<BusPlaceholder>(bc));
+#ifdef WLED_COREMATRIX
+  } else if (bc.type == TYPE_COREMATRIX) {
+    busses.push_back(make_unique<BusCoreMatrix>());
+#endif
   } else if (Bus::isVirtual(bc.type)) {
     busses.push_back(make_unique<BusNetwork>(bc));
 #ifdef WLED_ENABLE_HUB75MATRIX

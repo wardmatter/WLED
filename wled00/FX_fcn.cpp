@@ -1329,6 +1329,14 @@ uint32_t Segment::color_from_palette(uint16_t i, bool mapping, bool moving, uint
 
 //do not call this method from system context (network callback)
 void WS2812FX::finalizeInit() {
+  #ifdef WLED_COREMATRIX
+  // This board has a fixed display. Never drive the generic LED GPIO on startup.
+  busConfigs.clear();
+  busConfigs.emplace_back(TYPE_COREMATRIX, nullptr, 0, 256);
+  isMatrix = true;
+  panel.assign(1, Panel());
+  panel.front().width = panel.front().height = 16;
+  #endif
   //reset segment runtimes
   restartRuntime();
 
