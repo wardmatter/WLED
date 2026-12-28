@@ -1,0 +1,10 @@
+esp_toml_version = 1.0
+firmware_images_url = "https://raw.githubusercontent.com/wardmatter/WLED/a5d1a188d298051b2f9867f31f6a732022889e41/tools/corematrix/firmware/"
+supported_apps = ["CoreMatrix"]
+
+[CoreMatrix]
+chipsets = ["ESP32-C61"]
+image.esp32-c61 = "CoreMatrix.factory.bin"
+offset = "0x0"
+console_baudrate = 115200
+description = "WLED for M5Stack CoreMatrix C158 only. Back up your device first. USB installation replaces the installed firmware and settings."
