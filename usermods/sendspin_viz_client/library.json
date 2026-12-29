@@ -8,7 +8,7 @@
     ]
   },
   "dependencies": {
-    "sendspin-cpp": "https://github.com/Sendspin/sendspin-cpp.git#c54293b2a666a98e1b642342632b323b4e03f385",
+    "sendspin-cpp": "https://github.com/Sendspin/sendspin-cpp.git#c54293b2a069764f95c891d8bd13176f824b1c48",
     "bblanchon/arduinojson": ">=7.4.3",
     "esphome/noise-c": ">=0.1.13"
   }

@@ -69,6 +69,11 @@ jobs:
       - name: Enable sendspin_viz_client override
         run: cp -v usermods/sendspin_viz_client/platformio_override.ini.sample platformio_override.ini
 
+      - name: Install library dependencies
+        env:
+          BUILD_ENV: ${{ matrix.env }}
+        run: pio pkg install -e "$BUILD_ENV"
+
       - name: Build firmware
         env:
           BUILD_ENV: ${{ matrix.env }}
