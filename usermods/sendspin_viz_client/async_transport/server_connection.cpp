@@ -93,6 +93,16 @@ SsErr SendspinServerConnection::send_ws_frame(bool is_binary, const uint8_t* dat
         return SsErr::NO_MEM;
     }
 
+    if (len == 0) {
+        return SsErr::OK;
+    }
+    if (data == nullptr) {
+        return SsErr::INVALID_ARG;
+    }
+
+    // Note: the pinned ESPAsyncWebServerWLED fork's text()/binary() return void, so an internal
+    // allocation failure inside AsyncWebSocketMessageBuffer cannot be observed here. Checking
+    // queueIsFull() catches backpressure before copying.
     if (is_binary) {
         this->ws_->binary(this->client_id_, const_cast<uint8_t*>(data), len);
     } else {

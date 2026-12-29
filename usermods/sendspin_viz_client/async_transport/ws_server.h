@@ -91,8 +91,7 @@ public:
     /// @brief Starts serving connections from the injected AsyncWebSocket; the three task
     /// parameters are ESP-IDF httpd settings and are ignored here.
     /// @return false when no AsyncWebSocket was injected (the manager retries later).
-    bool start(SendspinClient* client, bool task_stack_in_psram, unsigned task_priority,
-               size_t task_stack_size);
+    bool start(bool task_stack_in_psram, unsigned task_priority, size_t task_stack_size);
 
     /// @brief Stops serving: closes every tracked connection and ignores further events.
     /// The AsyncWebSocket itself stays attached to its AsyncWebServer (it is the usermod's).
@@ -178,10 +177,6 @@ protected:
     Session sessions_[MAX_SESSIONS];
 
     NewConnectionCallback new_connection_callback_;
-
-    // Pointer fields
-
-    SendspinClient* client_{nullptr};
 
     // 8-bit fields
 

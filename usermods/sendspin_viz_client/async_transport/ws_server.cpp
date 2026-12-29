@@ -154,8 +154,8 @@ SendspinWsServer::~SendspinWsServer() {
     this->stop();
 }
 
-bool SendspinWsServer::start(SendspinClient* client, bool /*task_stack_in_psram*/,
-                             unsigned /*task_priority*/, size_t /*task_stack_size*/) {
+bool SendspinWsServer::start(bool /*task_stack_in_psram*/, unsigned /*task_priority*/,
+                             size_t /*task_stack_size*/) {
     // The task parameters configure the httpd task upstream; this transport runs on the
     // async_tcp task AsyncWebServer already owns, so there is no task of its own to configure.
     if (this->started_) {
@@ -169,7 +169,6 @@ bool SendspinWsServer::start(SendspinClient* client, bool /*task_stack_in_psram*
         return false;
     }
 
-    this->client_ = client;
     this->started_ = true;
 
     // Publish before draining the pending list: the permanent handler re-checks s_active under
@@ -347,6 +346,9 @@ void SendspinWsServer::on_ws_event(AsyncWebSocket* ws, void* client_ptr, int eve
             }
             const int64_t receive_time = platform_time_us();
             const auto* info = static_cast<const AwsFrameInfo*>(arg);
+            if (info == nullptr) {
+                return;
+            }
             // A TCP segment that ends right after a frame header raises an empty chunk, and the
             // payload then arrives as another chunk with index 0. Skip the empty one, or the
             // message would seem to start twice, which closes the connection.

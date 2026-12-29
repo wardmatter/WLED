@@ -41,17 +41,20 @@ The upstream library checkout is never modified. The usermod's pre-build
 script `sendspin_patch.py` performs the swap when it generates sendspin-cpp's
 PlatformIO manifest:
 
-- drops `src/esp/ws_server.cpp` and `src/esp/server_connection.cpp` from the
-  source list and appends `src/esp_async/ws_server.cpp` and
-  `src/esp_async/server_connection.cpp` instead;
+- drops `src/esp/ws_server.cpp`, `src/esp/server_connection.cpp`, and
+  `src/esp/client_connection.cpp` from the source list and appends
+  `src/esp_async/ws_server.cpp`, `src/esp_async/server_connection.cpp`, and
+  `src/esp_async/client_connection_stub.cpp` instead;
 - copies the files from this directory into `lib/src/esp_async/`;
 - puts `-I<...>/src/esp_async` on the include path **before**
   `-I<...>/src/esp`, so the library's own `#include "ws_server.h"` (in
   `connection_manager.cpp`) resolves to the async transport's header;
 - adds include dirs for `ESPAsyncWebServerWLED` and `AsyncTCP`.
 
-`library.json` excludes `async_transport/` from the usermod library build so
-these files are compiled exactly once, inside sendspin-cpp.
+`library.json` pins `sendspin-cpp` by git commit (`c54293b2a`) and excludes
+`async_transport/` from the usermod library build so these files are compiled
+exactly once, inside `sendspin-cpp`. Register the pre-build script via
+`platformio_override.ini.sample` (`extra_scripts = pre:usermods/sendspin_viz_client/sendspin_patch.py`).
 
 ## Architecture
 
@@ -170,5 +173,11 @@ server, which was correctly rejected with `CONCURRENT_ATTEMPT` while MA held
 the admitted slot.
 
 ---
-*This transport and document were written with AI assistance (Claude Fable 5,
-Claude Code) and reviewed by Aircoookie.*
+- `ws_server.cpp` matches the 3-argument `SendspinWsServer::start()` signature
+  introduced in `sendspin-cpp` (`task_stack_in_psram`, `task_priority`,
+  `task_stack_size`).
+- `client_connection_stub.cpp` replaces `src/esp/client_connection.cpp` so
+  outbound `esp_websocket_client` (which requires `CONFIG_MBEDTLS_TLS_DISABLED`
+  to be off) is not linked.
+
+*This transport and document were written with AI assistance and reviewed by Aircoookie.*
