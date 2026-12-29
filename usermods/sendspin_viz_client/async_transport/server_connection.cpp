@@ -97,7 +97,7 @@ SsErr SendspinServerConnection::send_ws_frame(bool is_binary, const uint8_t* dat
         return SsErr::OK;
     }
     if (data == nullptr) {
-        return SsErr::INVALID_ARG;
+        return SsErr::FAIL;
     }
 
     // Note: the pinned ESPAsyncWebServerWLED fork's text()/binary() return void, so an internal
