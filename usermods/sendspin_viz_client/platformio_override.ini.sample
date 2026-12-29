@@ -2,35 +2,46 @@
 default_envs = sendspin_esp32, sendspin_esp32s3, sendspin_esp32c6, sendspin_esp32c5, sendspin_esp32p4
 
 [sendspin_common]
-extra_scripts = pre:usermods/sendspin_viz_client/sendspin_patch.py
+extra_scripts = ${scripts_defaults.extra_scripts}
+  pre:usermods/sendspin_viz_client/sendspin_patch.py
 custom_usermods = sendspin_viz_client
+lib_deps =
+  sendspin-cpp = https://github.com/Sendspin/sendspin-cpp.git#c54293b2a069764f95c891d8bd13176f824b1c48
+  bblanchon/arduinojson @ >=7.4.3
+  esphome/noise-c @ >=0.1.13
 
 [env:sendspin_esp32]
 extends = env:esp32dev_8M
-extra_scripts = ${env:esp32dev_8M.extra_scripts}
-  ${sendspin_common.extra_scripts}
+board_build.flash_mode = dio
+extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
+lib_deps = ${env:esp32dev_8M.lib_deps}
+  ${sendspin_common.lib_deps}
 
 [env:sendspin_esp32s3]
 extends = env:esp32s3dev_16MB_opi
-extra_scripts = ${env:esp32s3dev_16MB_opi.extra_scripts}
-  ${sendspin_common.extra_scripts}
+extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
+lib_deps = ${env:esp32s3dev_16MB_opi.lib_deps}
+  ${sendspin_common.lib_deps}
 
 [env:sendspin_esp32c6]
 extends = env:esp32c6dev_8MB
-extra_scripts = ${env:esp32c6dev_8MB.extra_scripts}
-  ${sendspin_common.extra_scripts}
+extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
+lib_deps = ${env:esp32c6dev_8MB.lib_deps}
+  ${sendspin_common.lib_deps}
 
 [env:sendspin_esp32c5]
 extends = env:esp32c5dev_8MB_qspi
-extra_scripts = ${env:esp32c5dev_8MB_qspi.extra_scripts}
-  ${sendspin_common.extra_scripts}
+extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
+lib_deps = ${env:esp32c5dev_8MB_qspi.lib_deps}
+  ${sendspin_common.lib_deps}
 
 [env:sendspin_esp32p4]
 extends = env:esp32p4_16MB
-extra_scripts = ${env:esp32p4_16MB.extra_scripts}
-  ${sendspin_common.extra_scripts}
+extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
+lib_deps = ${env:esp32p4_16MB.lib_deps}
+  ${sendspin_common.lib_deps}

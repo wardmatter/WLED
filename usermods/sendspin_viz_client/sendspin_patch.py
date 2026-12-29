@@ -130,5 +130,9 @@ def patch_noise(manifest: dict) -> None:
 
 if (LIBDEPS_DIR / "sendspin-cpp").is_dir():
     update_manifest(LIBDEPS_DIR / "sendspin-cpp", patch_sendspin)
+    print(f"sendspin_patch.py: patched sendspin-cpp in {LIBDEPS_DIR}")
+else:
+    print(f"sendspin_patch.py: sendspin-cpp not yet installed in {LIBDEPS_DIR}")
 if (LIBDEPS_DIR / "noise-c").is_dir():
     update_manifest(LIBDEPS_DIR / "noise-c", patch_noise)
+    print(f"sendspin_patch.py: patched noise-c in {LIBDEPS_DIR}")
