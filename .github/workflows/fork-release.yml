@@ -1,0 +1,158 @@
+name: Fork Sendspin + CoreMatrix Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: "Publish a GitHub prerelease from the built artifacts"
+        type: boolean
+        default: true
+      tag_name:
+        description: "Release tag name (used when create_release is true)"
+        type: string
+        default: "sendspin-preview"
+  push:
+    tags:
+      - "sendspin-*"
+
+permissions:
+  contents: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build_sendspin:
+    name: Build Sendspin (${{ matrix.env }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        env:
+          - sendspin_esp32
+          - sendspin_esp32s3
+          - sendspin_esp32c6
+          - sendspin_esp32c5
+          - sendspin_esp32p4
+    steps:
+      - name: Check out fork
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+
+      - name: Build web UI assets
+        run: npm ci
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install PlatformIO
+        run: pip install -r requirements.txt
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio/.cache
+            ~/.buildcache
+          key: pio-sendspin-${{ runner.os }}-${{ matrix.env }}-${{ hashFiles('platformio.ini', 'usermods/sendspin_viz_client/**') }}
+          restore-keys: pio-sendspin-${{ runner.os }}-${{ matrix.env }}-
+
+      - name: Enable sendspin_viz_client override
+        run: cp -v usermods/sendspin_viz_client/platformio_override.ini.sample platformio_override.ini
+
+      - name: Build firmware
+        env:
+          BUILD_ENV: ${{ matrix.env }}
+        run: pio run -e "$BUILD_ENV"
+
+      - name: Collect build outputs
+        run: |
+          mkdir -p dist
+          cp -v build_output/release/*.bin dist/ 2>/dev/null || cp -v .pio/build/${{ matrix.env }}/*.bin dist/
+          ls -la dist/
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sendspin-${{ matrix.env }}
+          path: dist/*.bin
+          if-no-files-found: error
+
+  build_corematrix:
+    name: Build M5Stack CoreMatrix (ESP32-C61)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out corematrix branch
+        uses: actions/checkout@v4
+        with:
+          ref: corematrix
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install pioarduino
+        run: |
+          python -m venv "$HOME/.platformio/penv"
+          "$HOME/.platformio/penv/bin/python" -m pip install pioarduino==6.2.1 uv
+          echo "$HOME/.platformio/penv/bin" >> "$GITHUB_PATH"
+
+      - name: Compile and verify CoreMatrix images
+        run: tools/corematrix/build.sh
+
+      - name: Upload CoreMatrix artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: corematrix-esp32c61
+          path: tools/corematrix/dist/
+          if-no-files-found: error
+
+  publish_release:
+    name: Publish prerelease
+    runs-on: ubuntu-24.04
+    needs: [build_sendspin, build_corematrix]
+    if: always() && (needs.build_sendspin.result == 'success' || needs.build_corematrix.result == 'success') && (github.event_name == 'push' || inputs.create_release == true)
+    steps:
+      - name: Download all artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate combined checksums
+        run: |
+          cd release-assets
+          ls -la
+          sha256sum *.bin > SHA256SUMS.txt
+
+      - name: Create or update GitHub prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || inputs.tag_name }}
+          name: "WLED Fork Preview (${{ github.event_name == 'push' && github.ref_name || inputs.tag_name }})"
+          prerelease: true
+          generate_release_notes: true
+          body: |
+            Automated build from `wardmatter/WLED`:
+            - **Sendspin Visualizer Client** (`sendspin_viz_client` on latest `sendspin-cpp` `c54293b2a`) for ESP32, ESP32-S3, ESP32-C6, ESP32-C5, and ESP32-P4.
+            - **M5Stack CoreMatrix (ESP32-C61)** built from the `corematrix` branch (`CoreMatrix.factory.bin` + `CoreMatrix.ota.bin`).
+          files: |
+            release-assets/*.bin
+            release-assets/SHA256SUMS.txt
