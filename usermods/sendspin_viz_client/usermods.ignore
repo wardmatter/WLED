@@ -1,0 +1,3 @@
+sendspin_viz_client requires its own PlatformIO pre-build script (sendspin_patch.py)
+and ArduinoJson v7, configured via platformio_override.ini.sample.
+Skip it in the generic `custom_usermods = *` wildcard build.
