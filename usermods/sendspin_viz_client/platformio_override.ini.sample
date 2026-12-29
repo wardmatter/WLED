@@ -45,3 +45,5 @@ extra_scripts = ${sendspin_common.extra_scripts}
 custom_usermods = ${sendspin_common.custom_usermods}
 lib_deps = ${env:esp32p4_16MB.lib_deps}
   ${sendspin_common.lib_deps}
+lib_ignore = ${env:esp32p4_16MB.lib_ignore}
+  libsodium  ;; esp32p4 prebuilt SDK already bundles libespressif__libsodium.a
