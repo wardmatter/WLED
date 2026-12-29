@@ -1,3 +1,28 @@
+> ### `wardmatter/WLED` Fork — Sendspin Visualizer & Next-Gen ESP Builds
+>
+> [![WLED](https://img.shields.io/badge/WLED-17.0.0--devV5-orange?style=flat-square)](https://github.com/wled/WLED)
+> [![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5-red?style=flat-square&logo=espressif)](https://github.com/espressif/esp-idf)
+> [![Sendspin](https://img.shields.io/badge/sendspin--cpp-c54293b-blueviolet?style=flat-square)](https://github.com/Sendspin/sendspin-cpp/commit/c54293b2a069764f95c891d8bd13176f824b1c48)
+> [![Release](https://img.shields.io/badge/release-sendspin--preview--1-success?style=flat-square)](https://github.com/wardmatter/WLED/releases/tag/sendspin-preview-1)
+> [![Build](https://github.com/wardmatter/WLED/actions/workflows/fork-release.yml/badge.svg?branch=sendspin-viz-improved)](https://github.com/wardmatter/WLED/actions/workflows/fork-release.yml)
+>
+> Forked from [wled/WLED](https://github.com/wled/WLED) with an improved [`sendspin_viz_client`](usermods/sendspin_viz_client) usermod (refactored from [PR #6122](https://github.com/wled/WLED/pull/6122) onto latest `sendspin-cpp`), plus **M5Stack CoreMatrix (ESP32-C61)** and experimental next-gen ESP32 target builds.
+>
+> | Chipset / Board | Variant / Notes | Prebuilt Firmware (`sendspin-preview-1`) |
+> |---|---|---|
+> | **ESP32** | 8 MB Flash, Sendspin Viz | [WLED_17.0.0-devV5_ESP32_8M.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/WLED_17.0.0-devV5_ESP32_8M.bin) |
+> | **ESP32-S3** | 16 MB Flash / OPI PSRAM, Sendspin Viz | [WLED_17.0.0-devV5_ESP32-S3_16MB_opi.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/WLED_17.0.0-devV5_ESP32-S3_16MB_opi.bin) |
+> | **ESP32-C6** | 8 MB Flash, Sendspin Viz | [WLED_17.0.0-devV5_ESP32-C6_8MB.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/WLED_17.0.0-devV5_ESP32-C6_8MB.bin) |
+> | **ESP32-C5** | 8 MB Flash / QSPI PSRAM, Sendspin Viz | [WLED_17.0.0-devV5_ESP32-C5_8MB_qspi.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/WLED_17.0.0-devV5_ESP32-C5_8MB_qspi.bin) |
+> | **ESP32-P4** | 16 MB Flash / PSRAM, Sendspin Viz | [WLED_17.0.0-devV5_ESP32-P4_16MB.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/WLED_17.0.0-devV5_ESP32-P4_16MB.bin) |
+> | **ESP32-C61** | M5Stack CoreMatrix (16 MB Flash / 8 MB PSRAM, `corematrix` branch) | [CoreMatrix.factory.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/CoreMatrix.factory.bin) · [CoreMatrix.ota.bin](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/CoreMatrix.ota.bin) |
+> | **Checksums** | SHA-256 for all release images | [SHA256SUMS.txt](https://github.com/wardmatter/WLED/releases/download/sendspin-preview-1/SHA256SUMS.txt) |
+>
+> *Additional experimental PlatformIO environments in [`platformio.ini`](platformio.ini):* `esp32c61dev_8MB_qspi` (C61), `esp32s31dev` (S31), `esp32c5dev_16MB_qspi` (C5 16 MB), and `esp32p4_r3_16MB` (P4 rev3 400 MHz).
+> Browse all assets on the [Releases page](https://github.com/wardmatter/WLED/releases/tag/sendspin-preview-1).
+
+---
+
 <p align="center">
   <a href="https://kno.wled.ge"><img src="https://s.wled.me/logo.svg" alt="WLED"></a><br>
   <a href="https://github.com/wled-dev/WLED/releases"><img src="https://img.shields.io/github/release/wled-dev/WLED.svg?style=flat-square"></a>
