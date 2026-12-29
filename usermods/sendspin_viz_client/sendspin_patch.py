@@ -40,6 +40,7 @@ ASYNC_TRANSPORT_FILES = (
     "server_connection.h",
     "server_connection.cpp",
     "client_connection_stub.cpp",
+    "esp_websocket_client.h",
 )
 ASYNC_TRANSPORT_SOURCES = (
     "esp_async/ws_server.cpp",
